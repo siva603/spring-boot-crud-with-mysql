@@ -1,0 +1,328 @@
+================================================================
+      KUBERNETES COMMANDS - Spring Boot CRUD with MySQL
+================================================================
+
+----------------------------------------------------------------
+ 1. PRE-SETUP COMMANDS
+----------------------------------------------------------------
+
+# Check Kubernetes cluster status
+kubectl cluster-info
+
+# Check all nodes
+kubectl get nodes
+
+# Check nodes with details (IP address)
+kubectl get nodes -o wide
+
+# Load Docker image into Kubernetes
+docker save user-management-service:1.0.0 | \
+    sudo ctr -n k8s.io images import -
+
+# Verify image loaded in Kubernetes
+sudo ctr -n k8s.io images list | grep user-management-service
+
+----------------------------------------------------------------
+ 2. DEPLOY COMMANDS (Apply in Order)
+----------------------------------------------------------------
+
+# Step 1: Create Namespace
+kubectl apply -f k8s/namespace.yml
+
+# Step 2: Create Secret (DB credentials)
+kubectl apply -f k8s/mysql-secret.yml
+
+# Step 3: Create Persistent Volume
+kubectl apply -f k8s/mysql-pv.yml
+
+# Step 4: Create Persistent Volume Claim
+kubectl apply -f k8s/mysql-pvc.yml
+
+# Step 5: Deploy MySQL
+kubectl apply -f k8s/mysql-deployment.yml
+
+# Step 6: Create MySQL Service
+kubectl apply -f k8s/mysql-service.yml
+
+# Step 7: Create App ConfigMap
+kubectl apply -f k8s/app-configmap.yml
+
+# Step 8: Deploy Spring Boot App
+kubectl apply -f k8s/app-deployment.yml
+
+# Step 9: Create App Service
+kubectl apply -f k8s/app-service.yml
+
+# OR Apply all at once
+kubectl apply -f k8s/
+
+----------------------------------------------------------------
+ 3. CHECK / STATUS COMMANDS
+----------------------------------------------------------------
+
+# Check all resources in namespace
+kubectl get all -n spring-app
+
+# Check pods
+kubectl get pods -n spring-app
+
+# Watch pods until running
+kubectl get pods -n spring-app -w
+
+# Check pods with details (Node IP etc)
+kubectl get pods -n spring-app -o wide
+
+# Check deployments
+kubectl get deployments -n spring-app
+
+# Check services
+kubectl get svc -n spring-app
+
+# Check persistent volumes
+kubectl get pv -n spring-app
+
+# Check persistent volume claims
+kubectl get pvc -n spring-app
+
+# Check configmap
+kubectl get configmap -n spring-app
+
+# Check secrets
+kubectl get secrets -n spring-app
+
+# Check namespace
+kubectl get namespace
+
+# Check events (useful for debugging)
+kubectl get events -n spring-app
+
+----------------------------------------------------------------
+ 4. LOG COMMANDS
+----------------------------------------------------------------
+
+# App logs (follow)
+kubectl logs -f deployment/spring-boot-app -n spring-app
+
+# MySQL logs (follow)
+kubectl logs -f deployment/mysql -n spring-app
+
+# Last 100 lines of app logs
+kubectl logs deployment/spring-boot-app \
+    -n spring-app --tail=100
+
+# Last 100 lines of mysql logs
+kubectl logs deployment/mysql \
+    -n spring-app --tail=100
+
+# Previous pod logs (if pod restarted)
+kubectl logs deployment/spring-boot-app \
+    -n spring-app --previous
+
+----------------------------------------------------------------
+ 5. DESCRIBE COMMANDS (Detailed Info)
+----------------------------------------------------------------
+
+# Describe all pods
+kubectl describe pod -n spring-app
+
+# Describe app deployment
+kubectl describe deployment spring-boot-app -n spring-app
+
+# Describe mysql deployment
+kubectl describe deployment mysql -n spring-app
+
+# Describe app service
+kubectl describe svc spring-boot-app-service -n spring-app
+
+# Describe mysql service
+kubectl describe svc mysql -n spring-app
+
+# Describe configmap
+kubectl describe configmap app-config -n spring-app
+
+# Describe secret
+kubectl describe secret mysql-secret -n spring-app
+
+# Describe persistent volume
+kubectl describe pv mysql-pv
+
+# Describe persistent volume claim
+kubectl describe pvc mysql-pvc -n spring-app
+
+----------------------------------------------------------------
+ 6. ACCESS COMMANDS
+----------------------------------------------------------------
+
+# Get Node IP
+kubectl get nodes -o wide
+
+# Get NodePort
+kubectl get svc spring-boot-app-service -n spring-app
+
+# Access MySQL pod shell
+kubectl exec -it deployment/mysql \
+    -n spring-app -- mysql -u root -proot
+
+# Inside MySQL - useful commands
+#   SHOW DATABASES;
+#   USE userdb;
+#   SHOW TABLES;
+#   SELECT * FROM users;
+#   DESC users;
+#   EXIT;
+
+# Access App pod shell
+kubectl exec -it deployment/spring-boot-app \
+    -n spring-app -- /bin/bash
+
+# Get App URL (NodePort: 30080)
+NODE_IP=$(kubectl get nodes -o wide | awk 'NR==2{print \$6}')
+echo "App URL:    http://$NODE_IP:30080"
+echo "Swagger UI: http://$NODE_IP:30080/swagger-ui/index.html"
+echo "API URL:    http://$NODE_IP:30080/api/users"
+
+----------------------------------------------------------------
+ 7. API TESTING COMMANDS (Kubernetes)
+----------------------------------------------------------------
+
+# Set NODE_IP variable
+NODE_IP=$(kubectl get nodes -o wide | awk 'NR==2{print \$6}')
+
+# Check App is Running
+curl http://$NODE_IP:30080
+
+# Check Swagger UI
+curl -s -o /dev/null -w "%{http_code}" \
+    http://$NODE_IP:30080/swagger-ui/index.html
+
+# Create User (POST)
+curl -X POST http://$NODE_IP:30080/api/users \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "John Doe",
+    "email": "john@example.com",
+    "phone": "1234567890"
+  }'
+
+# Get All Users (GET)
+curl -X GET http://$NODE_IP:30080/api/users
+
+# Get User by ID (GET)
+curl -X GET http://$NODE_IP:30080/api/users/1
+
+# Update User (PUT)
+curl -X PUT http://$NODE_IP:30080/api/users/1 \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "John Updated",
+    "email": "john.updated@example.com",
+    "phone": "9876543210"
+  }'
+
+# Delete User (DELETE)
+curl -X DELETE http://$NODE_IP:30080/api/users/1
+
+----------------------------------------------------------------
+ 8. SCALE COMMANDS
+----------------------------------------------------------------
+
+# Scale app to 3 replicas
+kubectl scale deployment spring-boot-app \
+    --replicas=3 -n spring-app
+
+# Scale app to 1 replica
+kubectl scale deployment spring-boot-app \
+    --replicas=1 -n spring-app
+
+# Check scaling status
+kubectl get pods -n spring-app -w
+
+----------------------------------------------------------------
+ 9. UPDATE / ROLLOUT COMMANDS
+----------------------------------------------------------------
+
+# Update image
+kubectl set image deployment/spring-boot-app \
+    spring-boot-app=user-management-service:2.0.0 \
+    -n spring-app
+
+# Check rollout status
+kubectl rollout status deployment/spring-boot-app \
+    -n spring-app
+
+# Rollout history
+kubectl rollout history deployment/spring-boot-app \
+    -n spring-app
+
+# Rollback to previous version
+kubectl rollout undo deployment/spring-boot-app \
+    -n spring-app
+
+# Restart deployment
+kubectl rollout restart deployment/spring-boot-app \
+    -n spring-app
+
+----------------------------------------------------------------
+ 10. CLEANUP COMMANDS
+----------------------------------------------------------------
+
+# Delete all resources in namespace
+kubectl delete -f k8s/
+
+# Delete specific resource
+kubectl delete deployment spring-boot-app -n spring-app
+kubectl delete deployment mysql -n spring-app
+kubectl delete svc spring-boot-app-service -n spring-app
+kubectl delete svc mysql -n spring-app
+kubectl delete pvc mysql-pvc -n spring-app
+kubectl delete pv mysql-pv
+kubectl delete secret mysql-secret -n spring-app
+kubectl delete configmap app-config -n spring-app
+
+# Delete namespace (removes everything)
+kubectl delete namespace spring-app
+
+# Verify cleanup
+kubectl get all -n spring-app
+
+----------------------------------------------------------------
+ 11. TROUBLESHOOTING COMMANDS
+----------------------------------------------------------------
+
+# Pod not starting - check events
+kubectl get events -n spring-app
+
+# Pod in CrashLoopBackOff - check logs
+kubectl logs deployment/spring-boot-app \
+    -n spring-app --previous
+
+# Pod in Pending state - check describe
+kubectl describe pod -n spring-app
+
+# Check if image loaded correctly
+sudo ctr -n k8s.io images list | grep user-management
+
+# Check MySQL connection from app pod
+kubectl exec -it deployment/spring-boot-app \
+    -n spring-app -- curl mysql:3306
+
+----------------------------------------------------------------
+ 12. QUICK REFERENCE
+----------------------------------------------------------------
+
+# Task                    Command
+# ----------------------  ------------------------------------
+# Deploy All            : kubectl apply -f k8s/
+# Check All Resources   : kubectl get all -n spring-app
+# Watch Pods            : kubectl get pods -n spring-app -w
+# App Logs              : kubectl logs -f deployment/spring-boot-app -n spring-app
+# MySQL Logs            : kubectl logs -f deployment/mysql -n spring-app
+# MySQL Shell           : kubectl exec -it deployment/mysql -n spring-app -- mysql -u root -proot
+# App Shell             : kubectl exec -it deployment/spring-boot-app -n spring-app -- /bin/bash
+# Scale App             : kubectl scale deployment spring-boot-app --replicas=3 -n spring-app
+# Rollback              : kubectl rollout undo deployment/spring-boot-app -n spring-app
+# Delete All            : kubectl delete -f k8s/
+# Swagger UI            : http://NODE_IP:30080/swagger-ui/index.html
+# API URL               : http://NODE_IP:30080/api/users
+
+================================================================

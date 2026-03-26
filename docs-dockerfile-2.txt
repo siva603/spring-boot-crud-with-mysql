@@ -1,0 +1,168 @@
+================================================================
+       DOCKER COMMANDS - Spring Boot CRUD with MySQL
+================================================================
+
+----------------------------------------------------------------
+ 1. BUILD COMMANDS
+----------------------------------------------------------------
+
+# Build Maven Project (JAR)
+mvn clean package -DskipTests
+
+# Build Docker Image
+docker build -t user-management-service:1.0.0 .
+
+# Build with no cache
+docker build --no-cache -t user-management-service:1.0.0 .
+
+# Verify Image Created
+docker images | grep user-management-service
+
+----------------------------------------------------------------
+ 2. DOCKER COMPOSE COMMANDS
+----------------------------------------------------------------
+
+# Start all services (MySQL + App)
+docker compose up -d
+
+# Start with fresh build
+docker compose up -d --build
+
+# Stop all containers
+docker compose down
+
+# Stop and remove volumes (clears DB data)
+docker compose down -v
+
+# Restart all services
+docker compose restart
+
+# Restart specific service
+docker compose restart app
+docker compose restart mysql
+
+# Check running containers
+docker ps
+
+# Check all containers (including stopped)
+docker ps -a
+
+----------------------------------------------------------------
+ 3. LOG COMMANDS
+----------------------------------------------------------------
+
+# App logs (follow)
+docker compose logs app -f
+
+# MySQL logs (follow)
+docker compose logs mysql -f
+
+# All logs (follow)
+docker compose logs -f
+
+# Last 100 lines of app logs
+docker compose logs app --tail=100
+
+# Last 100 lines of mysql logs
+docker compose logs mysql --tail=100
+
+----------------------------------------------------------------
+ 4. ACCESS COMMANDS
+----------------------------------------------------------------
+
+# Access MySQL shell inside container
+docker exec -it mysql-db mysql -u root -proot
+
+# Access App container shell
+docker exec -it spring-boot-app /bin/bash
+
+# Inside MySQL - useful commands
+#   SHOW DATABASES;
+#   USE userdb;
+#   SHOW TABLES;
+#   SELECT * FROM users;
+#   DESC users;
+#   EXIT;
+
+----------------------------------------------------------------
+ 5. CLEANUP COMMANDS
+----------------------------------------------------------------
+
+# Remove specific image
+docker rmi user-management-service:1.0.0
+
+# Remove all stopped containers
+docker container prune -f
+
+# Remove all unused images
+docker image prune -a -f
+
+# Remove all unused volumes
+docker volume prune -f
+
+# Remove everything unused
+docker system prune -a -f
+
+----------------------------------------------------------------
+ 6. API TESTING COMMANDS
+----------------------------------------------------------------
+
+# Check App is Running
+curl http://localhost:8080
+
+# Check Swagger UI
+curl -s -o /dev/null -w "%{http_code}" \
+    http://localhost:8080/swagger-ui/index.html
+
+# Create User (POST)
+curl -X POST http://localhost:8080/api/users \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "John Doe",
+    "email": "john@example.com",
+    "phone": "1234567890"
+  }'
+
+# Get All Users (GET)
+curl -X GET http://localhost:8080/api/users
+
+# Get User by ID (GET)
+curl -X GET http://localhost:8080/api/users/1
+
+# Update User (PUT)
+curl -X PUT http://localhost:8080/api/users/1 \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "John Updated",
+    "email": "john.updated@example.com",
+    "phone": "9876543210"
+  }'
+
+# Delete User (DELETE)
+curl -X DELETE http://localhost:8080/api/users/1
+
+----------------------------------------------------------------
+ 7. SWAGGER UI ACCESS
+----------------------------------------------------------------
+
+# Open in Browser:
+# http://localhost:8080/swagger-ui/index.html
+
+----------------------------------------------------------------
+ 8. QUICK REFERENCE
+----------------------------------------------------------------
+
+# Task                   Command
+# ---------------------  --------------------------------------
+# Build JAR            : mvn clean package -DskipTests
+# Build Image          : docker build -t app:1.0.0 .
+# Start Services       : docker compose up -d
+# Stop Services        : docker compose down
+# App Logs             : docker compose logs app -f
+# MySQL Logs           : docker compose logs mysql -f
+# MySQL Shell          : docker exec -it mysql-db mysql -u root -proot
+# App Shell            : docker exec -it spring-boot-app /bin/bash
+# Swagger UI           : http://localhost:8080/swagger-ui/index.html
+# API URL              : http://localhost:8080/api/users
+
+================================================================
